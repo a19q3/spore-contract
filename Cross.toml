@@ -2,7 +2,7 @@
 default-target = "riscv64imac-unknown-none-elf"
 
 [build.env]
-passthrough = ["SPORE_DEPLOYMENT_MANIFEST"]
+passthrough = ["SPORE_DEPLOYMENT_MANIFEST", "SPORE_LUA_ARTIFACT_DIR"]
 
 [target.riscv64imac-unknown-none-elf]
 image = "nervos/ckb-riscv-gnu-toolchain:focal-20230214"
