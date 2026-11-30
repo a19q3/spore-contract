@@ -200,7 +200,24 @@ fn v3_spore_mint_uses_the_published_testnet_cluster_and_agent_lineage() {
         .args(cluster_id.as_slice().pack())
         .build();
     let cluster_data = build_serialized_cluster_data("Pudge Cluster", "v0.2.2-beta.2");
-    let cluster_dep = build_normal_cell_dep(&mut context, cluster_data.as_slice(), Some(cluster));
+    let cluster_dep = build_normal_cell_dep_with_lock_args(
+        &mut context,
+        cluster_data.as_slice(),
+        Some(cluster),
+        &[0x42],
+    );
+    let cluster_lock = context.get_cell(&cluster_dep.out_point()).unwrap().0.lock();
+
+    let without_agent =
+        build_single_spore_mint_tx(&mut context, vec![1], "text/plain", None, Some(cluster_id))
+            .as_advanced_builder()
+            .cell_dep(cluster_dep.clone())
+            .build();
+    let without_agent = context.complete_tx(without_agent);
+    let error = context
+        .verify_tx(&without_agent, MAX_CYCLES)
+        .expect_err("historical Cluster without its Agent cannot authorize minting");
+    assert!(format!("{error:?}").contains("error code 7 "), "{error:?}");
 
     let transfer = co_build::build_transfer_agent_action(&mut context, cluster_id);
     let mint = build_single_spore_mint_tx_with_extra_action(
@@ -224,6 +241,13 @@ fn v3_spore_mint_uses_the_published_testnet_cluster_and_agent_lineage() {
         .cell_dep(cluster_dep)
         .build();
     let tx = context.complete_tx(tx);
+    assert!(tx.inputs().into_iter().all(|input| {
+        context.get_cell(&input.previous_output()).unwrap().0.lock() != cluster_lock
+    }));
+    assert!(tx
+        .outputs()
+        .into_iter()
+        .all(|output| output.lock() != cluster_lock));
     context
         .verify_tx(&tx, MAX_CYCLES)
         .expect("V3 Spore mint authorized by transfer of a historical Agent");
