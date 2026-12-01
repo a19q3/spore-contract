@@ -93,6 +93,13 @@ CC_riscv64imac_unknown_none_elf="$PWD/scripts/clang-riscv.sh" \
 cargo test --locked --manifest-path tests/Cargo.toml
 ```
 
+With `--timings` or a JSON message format, the wrapper keeps the isolated
+Cargo target directory and prints its host path to stderr. Each contract's
+timing report is also saved as `cargo-timings/<contract>.html` in that target.
+A rebuild carries forward user files unchanged, including packaging files
+and checksums. On Linux without a libc `renameat2` wrapper, publication uses
+the kernel syscall via a helper compiled with the host `cc`.
+
 Use `--release` and then `--release --features release_export` with the matching
 `CAPSULE_TEST_ENV=release` to qualify each configuration. The VM suite selects
 historical fixtures using the network recorded by the build script. The testnet
